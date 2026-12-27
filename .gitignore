@@ -1,6 +1,0 @@
-kaggle.json
-.env
-__pycache__/
-*.pyc
-training_output/
-dataset/

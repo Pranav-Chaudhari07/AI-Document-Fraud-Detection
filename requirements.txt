@@ -1,6 +1,7 @@
-flask>=3.0,<4
-flask-cors>=4.0,<6
-gunicorn>=21,<24
-tensorflow-cpu>=2.16,<2.20
-numpy>=1.26,<2.1
-Pillow>=10,<12
+flask
+flask-cors
+tensorflow
+numpy
+Pillow
+opencv-python
+scikit-learn

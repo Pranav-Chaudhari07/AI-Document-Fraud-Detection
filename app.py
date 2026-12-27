@@ -29,8 +29,9 @@ for _layer_cls in _LAYERS_TO_PATCH:
 
 # ── App Setup ───────────────────────────────────────────
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
-app = Flask(__name__, static_folder=PROJECT_DIR)
-CORS(app)  # Allow cross-origin requests from the frontend
+app = Flask(__name__, static_folder=None)
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10 MB upload cap
+CORS(app)
 
 # ── Load Model ──────────────────────────────────────────
 MODEL_PATH = os.path.join(PROJECT_DIR, 'best_fraud_model.keras')
@@ -81,9 +82,13 @@ def serve_index():
     return send_from_directory(PROJECT_DIR, 'index.html')
 
 
+STATIC_WHITELIST = {'index.html', 'upload.html', 'style.css', 'script.js'}
+
 @app.route('/<path:filename>')
 def serve_static(filename):
-    """Serve static files (HTML, CSS, JS, JSON) from project root."""
+    # Whitelist only: never serve kaggle.json, app.py, model, dataset, etc.
+    if filename not in STATIC_WHITELIST:
+        return jsonify({'error': 'Not found.'}), 404
     return send_from_directory(PROJECT_DIR, filename)
 
 
@@ -120,7 +125,10 @@ def predict():
         return jsonify({'error': f'Unsupported file type. Allowed: {", ".join(ALLOWED_EXTENSIONS)}'}), 400
 
     try:
-        # Read and preprocess the image
+        # Validate it is really an image (extension alone is not proof)
+        probe = Image.open(file.stream)
+        probe.verify()
+        file.stream.seek(0)
         img = Image.open(file.stream).convert('RGB')
         img = img.resize(IMG_SIZE, Image.LANCZOS)
         img_array = np.array(img, dtype=np.float32)          # pixels in [0, 255]
@@ -147,7 +155,8 @@ def predict():
         })
 
     except Exception as e:
-        return jsonify({'error': f'Error processing image: {str(e)}'}), 500
+        print(f'[ERROR] predict failed: {e}')
+        return jsonify({'error': 'Could not process that image. Try a clear JPG/PNG under 10 MB.'}), 400
 
 
 # ── Health Check ────────────────────────────────────────
@@ -168,4 +177,4 @@ if __name__ == '__main__':
     print("    POST /predict  - upload an image for fraud detection")
     print("    GET  /metrics  - view model accuracy stats")
     print("    GET  /api/health - health check\n")
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 7860)), debug=False)

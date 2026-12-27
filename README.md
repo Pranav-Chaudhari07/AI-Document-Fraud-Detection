@@ -1,3 +1,11 @@
+# DocSecure — AI Document Fraud Detection
+
+**Live demo:** https://huggingface.co/spaces/PranavChaudhari/ai-document-fraud-detection
+
+Explainable genuine-vs-fake document detection with confidence and risk level. 84.1% accuracy. TensorFlow/Keras · Flask · OpenCV.
+
+---
+
 # Project Logbook  Sem Project
 ### **Project Title:** AI Based Document Fraud Detection Web System Using Deep Learning
 
